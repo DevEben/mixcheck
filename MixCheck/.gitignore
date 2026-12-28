@@ -1,0 +1,25 @@
+# Installed dependencies and local Knolo builds, audits and replay output
+node_modules/
+work/
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+.npmrc
+
+# Test output and diagnostics
+coverage/
+.nyc_output/
+*.log
+
+# Editor and operating system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Private submission notes
+START-HERE.md
+SUBMISSION.md

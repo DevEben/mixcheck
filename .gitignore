@@ -1,0 +1,5 @@
+# This repository was initialized in the folder containing the app.
+# Keep everything beside the app private, except this ignore file.
+/*
+!/.gitignore
+!/MixCheck/

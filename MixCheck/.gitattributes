@@ -1,0 +1,6 @@
+# Keep sources and generated viewer consistent on Windows and Unix.
+* text=auto eol=lf
+
+# Preserve the exact bytes of the pinned image and exported receipt.
+*.v5 binary
+/checkout.json -text !eol

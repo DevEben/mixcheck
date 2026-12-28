@@ -1,0 +1,74 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MixCheck · The 70% checkout puzzle</title>
+<style>
+*{box-sizing:border-box}body{background:#f6f5ef;color:#142f30;font:16px/1.5 system-ui;margin:0 auto;padding:32px 5%;max-width:990px}header,nav,.row{display:flex;justify-content:space-between;align-items:center;gap:8px}header{border-bottom:1px solid #bbc9c2;padding-bottom:16px}small,header,label{font: bold 12px/1.4 monospace;letter-spacing:1px;text-transform:uppercase}header b{font:800 22px system-ui;letter-spacing:-1px;text-transform:none}h1{font:normal clamp(38px,6vw,66px)/1.04 Georgia;margin:30px 0 14px;letter-spacing:-1.5px}p{margin:8px 0 20px}button{border-radius:9px;border:1px solid #bac9c4;background:transparent;color:inherit;cursor:pointer;flex:1;padding:12px 4px;font:bold 15px system-ui}button[aria-pressed=true]{background:#143d39;color:white}section,aside{background:white;border:1px solid #d8e0da;padding:22px;border-radius:14px;margin:14px 0}table{width:100%;text-align:right;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{padding:9px 0;border-bottom:1px solid #e6e9e8}th:first-child{text-align:left}th{font-size:14px}output{font-size:24px;font-weight:700}article{font-size:17px;margin-top:14px}aside{background:#e2f0e9}input{width:100%;accent-color:#036a62;cursor:pointer}.bar{display:flex;overflow:hidden;border-radius:6px;height:19px;background:#e4af62;margin:9px 0}.bar div{background:#036a62}footer{font-size:13px;color:#486160}strong{font-size:18px}.muted{color:#546767} @media(max-width:560px){body{font-size:14px;padding:18px 4%}section,aside{padding:14px}td,th{font-size:12px}output{font-size:19px}header{font-size:10px}article{font-size:15px}.row{flex-wrap:wrap}}
+</style>
+<header><b>MixCheck</b>Knolo / Lane 3 · Synthetic data</header>
+<h1>Did checkout improve?</h1>
+<p id="summary"></p>
+<nav aria-label="Store"><button>Lagoon</button><button>Bridge</button><button>Island</button></nav>
+<section aria-live="polite"><div class="row"><small>At the original mix</small><output id="verdict"></output></div>
+<table><thead><tr><th>Channel</th><th>Before</th><th>After</th></tr></thead><tbody></tbody></table>
+<article id="explain"></article></section>
+<aside><div class="row"><label for="weight">Experiment · card share</label><b id="shares"></b></div>
+<div class="bar"><div></div></div>
+<input type="range" min="0" id="weight" aria-label="Number of card checkouts">
+<div class="row"><span>0% card</span><span>50%</span><span>100% card</span></div>
+<p id="what" aria-live="polite"></p>
+<div class="muted">Move only the traffic split. Later channel rates stay fixed. Simulated rates are separate from the observed counts.</div></aside>
+<footer>Offline illustration · The receipt verifies retrieval of four cards. Run npm test to check the evidence and calculations. These comparisons cannot establish causation.</footer>
+<script>
+/*ENGINE*/
+const stores=/*DATA*/
+const el=s=>document.querySelector(s)
+const pct=n=>Number(n.toFixed(2))+'%'
+const cell=(a,b)=>b?a+'/'+b+' · '+pct(100*a/b):'0/0 · missing'
+const slider=el('#weight')
+function show(i){
+ const rows=stores[i], r=compare(rows)
+ document.querySelectorAll('button').forEach((b,k)=>b.setAttribute('aria-pressed',i===k))
+ const body=el('tbody')
+ body.replaceChildren()
+ for(const [key,a,b,c,d] of rows){
+  const tr=body.insertRow()
+  const label=document.createElement('th')
+  label.scope='row'
+  label.textContent=key
+  tr.append(label)
+  tr.insertCell().textContent=cell(a,b)
+  tr.insertCell().textContent=cell(c,d)
+ }
+ el('#verdict').textContent=r.status+(r.fixed===null?'':' · '+pct(r.fixed))
+ el('#verdict').style.color=({DECLINED:'#aa351b',IMPROVED:'#006554',UNKNOWN:'#855716'})[r.status]||'#143d39'
+ const sum=k=>rows.reduce((total,row)=>total+row[k],0)
+ const total=sum(4)
+ const card=rows.find(row=>row[0]==='card')
+ const other=rows.find(row=>row[0]!=='card')
+ el('#summary').textContent='Successful checkouts went from '+sum(1)+'/'+sum(2)+' to '+sum(3)+'/'+total+'. Compare performance at the original channel mix.'
+ el('h1').textContent=pct(r.before)+' to '+pct(r.after)+'. Did checkout improve?'
+ const points=n=>(n>0?'+':'')+(n && Math.abs(n)<0.005?n.toExponential(2):Number(n.toFixed(2)))+' pp'
+ el('#explain').textContent=r.missing.length
+  ? 'No later observations for '+r.missing.join(', ')+'. Missing rates can range from 0% to 100%.'
+  : 'At the original mix, completion changed by '+points(r.delta)+'. The change in channel shares contributed '+points(r.mix)+'. Both changes are in percentage points.'
+ el('aside').hidden=!card || rows.length!==2
+ if(el('aside').hidden) return
+ const original=card[2]/sum(2)
+ el('#explain').textContent+=' The original card share was '+pct(original*100)+'.'
+ slider.max=total
+ slider.value=card[4]
+ slider.setAttribute('aria-label','Number of card checkouts out of '+total)
+ slider.oninput=()=>{
+  const w=Number(slider.value)/total
+  el('#shares').textContent=slider.value+' of '+total+' · '+pct(w*100)
+  el('.bar div').style.width=w*100+'%'
+  const contribution=(row,weight)=>row[4]?weight*100*row[3]/row[4]:0
+  const low=contribution(card,w)+contribution(other,1-w)
+  const unknown=(card[4]?0:w)+(other[4]?0:1-w)
+  const rate=unknown?pct(low)+' to '+pct(low+100*unknown):pct(low)
+  el('#what').textContent='Expected completion at this mix: '+rate+'. Earlier overall rate: '+pct(r.before)+'.'
+ }
+ slider.oninput()
+}
+document.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>show(i))
+show(0)
+</script></html>
