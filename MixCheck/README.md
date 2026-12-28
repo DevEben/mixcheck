@@ -16,9 +16,10 @@ Open [index.html](index.html) locally. Select a store and move the slider to 50%
 
 ## Reproduce in a clean folder
 
-Use Node 24 and npm on a filesystem that supports hard links. Dependency installation needs internet. The replay runs locally.
+Start at the repository root with Node 24 and npm on a filesystem that supports hard links. If you are already in the folder containing `package.json`, skip the first command. Dependency installation needs internet. The replay runs locally.
 
 ~~~sh
+cd MixCheck
 npm ci --ignore-scripts --no-audit --no-fund
 npm test
 ~~~

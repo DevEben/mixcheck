@@ -2,4 +2,5 @@
 # Keep everything beside the app private, except this ignore file.
 /*
 !/.gitignore
+!/README.md
 !/MixCheck/
