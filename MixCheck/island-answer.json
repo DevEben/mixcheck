@@ -1,0 +1,34 @@
+{
+  "store": "island",
+  "claim": "IMPROVED",
+  "decision": "ABSTAIN",
+  "basis": "earlier channel shares",
+  "result": {
+    "before": 60,
+    "after": 70,
+    "missing": [
+      "transfer"
+    ],
+    "fixedRange": [
+      35,
+      85
+    ],
+    "status": "UNKNOWN",
+    "fixed": null,
+    "delta": null,
+    "mix": null
+  },
+  "sources": {
+    "counts": "sha256-b1106a956c9f50a9b867b8b28783ffc38596d675cd5f11a568d95ff157cbafb0",
+    "protocol": "sha256-36371c429a2214f8c8ebacdacb13e25ca67a66e0232032a84ba1538668c76e08"
+  },
+  "receiptId": "qr_bdb17c8faa004e6a95b2476a",
+  "citation": {
+    "version": "knolo-verified-answer-v1",
+    "bundleSha256": "sha256-8c07a9dfd720ea64e012279a47dd600464864e9518fd1293b135e3f8c224f232",
+    "pack": {
+      "byteSha256": "a87ed8dc5b12ee6cefc53623ed2cb8760834cdd4a941223227ef328eaa9c4a46",
+      "stateRoot": "sha256-f29b4a46706aef314e02acf2d5d184d21051d88a4fad85da500f7994f744a40c"
+    }
+  }
+}

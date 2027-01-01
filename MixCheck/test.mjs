@@ -64,3 +64,51 @@ test('viewer preserves label text without closing its script element',()=>{
   assert.ok(!html.includes('innerHTML'))
  }finally{rmSync(dir,{recursive:true,force:true})}
 })
+
+import {checkClaim} from './claims.mjs'
+const evidence=Object.fromEntries(['lagoon','island','bridge','decision'].map(id=>
+ [id,{objectId:'fixture-'+id,body:readFileSync('cards/'+id+'.md','utf8')}]))
+
+test('the same improvement claim has three different answers',()=>{
+ for(const [store,decision] of [['lagoon','CONTRADICTED'],['bridge','SUPPORTED'],['island','ABSTAIN']]){
+  const answer=checkClaim(evidence,store,'IMPROVED')
+  assert.equal(answer.decision,decision)
+  assert.deepEqual(answer.sources,{counts:'fixture-'+store,protocol:'fixture-decision'})
+ }
+})
+test('a missing rate supports no direction, including flat',()=>{
+ for(const claim of ['IMPROVED','DECLINED','FLAT']){
+  const answer=checkClaim(evidence,'island',claim)
+  assert.equal(answer.decision,'ABSTAIN')
+  assert.deepEqual(answer.result.fixedRange,[35,85])
+  assert.equal(answer.result.fixed,null)
+ }
+})
+test('multiple missing channels use their baseline volume, never their row count',()=>{
+ const rows=[['a',4,5,1,2],['b',0,1,0,0],['c',1,4,0,0]]
+ assert.deepEqual(compare(rows).fixedRange,[25,75])
+ assert.deepEqual(compare(rows.reverse()).fixedRange,[25,75])
+})
+test('no overlap gives the full logical range',()=>{
+ assert.deepEqual(compare([['old',2,3,0,0],['new',0,0,2,3]]).fixedRange,[0,100])
+})
+test('observed zero collapses the range to an exact value',()=>{
+ const rows=sample('island')
+ rows[1][4]=20
+ assert.deepEqual(compare(rows).fixedRange,[35,35])
+})
+test('the claim checker handles opposing claims and exact ties',()=>{
+ assert.equal(checkClaim(evidence,'lagoon','DECLINED').decision,'SUPPORTED')
+ assert.equal(checkClaim(evidence,'bridge','FLAT').decision,'CONTRADICTED')
+ const lagoon={...evidence.lagoon,body:'BEGIN_COUNTS\na 1 3 2 6\nEND_COUNTS'}
+ assert.equal(checkClaim({...evidence,lagoon},'lagoon','FLAT').decision,'SUPPORTED')
+})
+test('unknown questions and missing protocol references fail closed',()=>{
+ assert.throws(()=>checkClaim(evidence,'unknown','IMPROVED'),/Expected/)
+ assert.throws(()=>checkClaim(evidence,'lagoon','CAUSED'),/Expected/)
+ assert.throws(()=>checkClaim({...evidence,decision:null},'lagoon','FLAT'),/references/)
+ assert.throws(()=>checkClaim({...evidence,decision:evidence.lagoon},'lagoon','FLAT'),/references/)
+})
+test('channel labels must be nonblank strings with unambiguous identities',()=>{
+ for(const id of [1,{},' ',' card','card ']) assert.throws(()=>compare([[id,1,2,1,2]]))
+})

@@ -2,7 +2,7 @@
 
 All three stores went from 72/120 to 84/120 successful checkouts. An agent comparing the totals would tell all three teams the same story. Ask a more precise question. **Would completion still have improved at the original channel mix?**
 
-Open [index.html](index.html) locally. Select a store and move the slider to 50%. No network, signup or model needed. All data is synthetic.
+Open [index.html](index.html) locally. Select a store and select **Original mix**. No network, signup or model needed. All data is synthetic.
 
 | Store | Card | Transfer | Later rate at original mix | Verdict |
 |---|---|---|---|---|
@@ -24,7 +24,25 @@ npm ci --ignore-scripts --no-audit --no-fund
 npm test
 ~~~
 
-The twelve tests include an exact fractional tie, changing channel shares, invalid inputs and missing evidence. The runner also checks viewer consistency, verifies the saved receipt, mounts files.v5 with the policy, searches for checkout through MCP, checks the result root, retrieves all four objects via knolo_get and compares them to cards/. It computes the verdicts from those retrieved counts. Finally it exports, verifies and cites a fresh receipt and checks that verification rejects an altered image copy. Scratch output stays under work/.
+The 20 tests include an exact fractional tie, changing channel shares, invalid inputs and missing evidence. The runner also checks viewer consistency, verifies the saved receipt, mounts files.v5 with the policy, searches for checkout through MCP, checks the result root, retrieves all four objects via knolo_get and compares them to cards/. It computes the verdicts from those retrieved counts. Finally it exports, verifies and cites a fresh receipt and checks that verification rejects an altered image copy. Scratch output stays under work/.
+
+## Check a claim from an agent
+
+Run these from the same folder after installation. Each command retrieves the cards over local MCP and returns one JSON document on stdout.
+
+~~~sh
+node replay.mjs --claim lagoon IMPROVED
+node replay.mjs --claim bridge IMPROVED
+node replay.mjs --claim island IMPROVED
+~~~
+
+The same claim gives `CONTRADICTED`, `SUPPORTED` and `ABSTAIN`, respectively. You can also ask about `DECLINED` or `FLAT`. All three claims refer to earlier channel shares. For an agent, the important question is whether it should repeat a claim even when the receipt is valid.
+
+See the [Island JSON answer](island-answer.json). Its two source IDs locate the counts and the decision rule among the four hits in [checkout.json](checkout.json). The replay checks each ID and the contents returned by MCP. It also reproduces this example and checks the saved verification and citation outputs. The citation refers to the original bundle. The verdict is computed locally.
+
+- `before`, `after`, `fixed` and `fixedRange` are percentages. `delta` and `mix` are percentage points.
+- `fixedRange` is the interval of possible later rates at the original shares. The endpoints coincide when every baseline channel was observed. Missing evidence leaves `fixed`, `delta` and `mix` null under this pack's rule.
+- An abstention is a successful evaluation. Invalid arguments or failed verification exit with an error. Discard stdout on any nonzero exit.
 
 ### Independent receipt check
 

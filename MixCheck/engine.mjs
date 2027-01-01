@@ -14,14 +14,15 @@ export function readCard(text) {
 export function compare(rows) {
   const ids=new Set()
   let base=0n, total=0n, later=0n, volume=0n, num=0n, den=1n
+  let unobserved=0n
   const missing=[]
   for(const row of rows){
     const [key,a,b,c,d]=row
-    if(row.length!==5 || !key || ids.has(key) || row.slice(1).some(v=>!Number.isSafeInteger(v)||v<0)
+    if(row.length!==5 || typeof key!=='string' || !key || key.trim()!==key || ids.has(key) || row.slice(1).some(v=>!Number.isSafeInteger(v)||v<0)
       || a>b || c>d || !b && !d) throw Error('Invalid or duplicate channel')
     ids.add(key)
     base+=BigInt(a); total+=BigInt(b); later+=BigInt(c); volume+=BigInt(d)
-    if(!d){missing.push(key);continue}
+    if(!d){missing.push(key);unobserved+=BigInt(b);continue}
     num=num*BigInt(d)+BigInt(b)*BigInt(c)*den
     den*=BigInt(d)
   }
@@ -38,9 +39,11 @@ export function compare(rows) {
     return x<0n?-value:value
   }
   const before=pct(base,total), after=pct(later,volume)
-  const common={before,after,missing}
+  // Missing channels contribute between zero and all of their baseline weight.
+  const fixedRange=[pct(num,den*total),pct(num+unobserved*den,den*total)]
+  const common={before,after,missing,fixedRange}
   if(missing.length) return {...common,status:'UNKNOWN',fixed:null,delta:null,mix:null}
   const diff=num-base*den
   return {...common,status:diff>0n?'IMPROVED':diff<0n?'DECLINED':'FLAT',
-    fixed:pct(num,den*total),delta:pct(diff,den*total),mix:pct(later*den*total-num*volume,volume*den*total)}
+    fixed:fixedRange[0],delta:pct(diff,den*total),mix:pct(later*den*total-num*volume,volume*den*total)}
 }
